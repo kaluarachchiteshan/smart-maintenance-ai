@@ -12,7 +12,8 @@
 <!-- Commands run, test cases added, metrics observed -->
 
 ## Checklist
-- [ ] Branch follows the naming convention (`feature/`, `fix/`, `docs/`, `chore/`, `ci/`, `test/`)
+- [ ] Branch follows the naming convention (`feature/`, `fix/`, `docs/`, `chore/`, `ci/`, `test/`, `release/`, `hotfix/`)
+- [ ] PR targets `develop` (or `main` for release/hotfix)
 - [ ] PR title follows Conventional Commits
 - [ ] Tests added or updated
 - [ ] `ruff check` and `pytest` pass locally
