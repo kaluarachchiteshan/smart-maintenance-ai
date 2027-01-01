@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     data_dir: Path = PROJECT_ROOT / "data"
     models_dir: Path = PROJECT_ROOT / "models"
     database_url: str = f"sqlite:///{PROJECT_ROOT / 'smart_maintenance.db'}"
-    mlflow_tracking_uri: str = f"file:{PROJECT_ROOT / 'mlruns'}"
+    mlflow_tracking_uri: str = f"sqlite:///{(PROJECT_ROOT / 'mlflow.db').as_posix()}"
     random_seed: int = 42
 
     @property
