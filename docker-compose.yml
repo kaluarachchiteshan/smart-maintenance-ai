@@ -1,0 +1,78 @@
+# Local stack: API, dashboard and optional real-time streaming.
+#   docker compose up --build                 # API + dashboard
+#   docker compose --profile streaming up     # + MQTT broker, simulator, processor
+name: smart-maintenance
+
+x-app: &app
+  build: .
+  image: smart-maintenance-ai:latest
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    SM_SUBSET: ${SM_SUBSET:-FD001}
+  volumes:
+    - data:/app/data
+    - models:/app/models
+    - state:/app/state
+
+services:
+  bootstrap:
+    <<: *app
+    command: >
+      sh -c "python -m smart_maintenance.cli download-data &&
+             python -m smart_maintenance.cli train --subsets $${SM_SUBSET:-FD001} --no-tracking"
+    restart: "no"
+
+  api:
+    <<: *app
+    command: python -m smart_maintenance.api --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    depends_on:
+      bootstrap:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  dashboard:
+    <<: *app
+    command: streamlit run dashboard/app.py --server.address 0.0.0.0 --server.port 8501
+    ports:
+      - "8501:8501"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8501/_stcore/health"]
+    depends_on:
+      bootstrap:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    profiles: ["streaming"]
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./docker/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+
+  simulator:
+    <<: *app
+    profiles: ["streaming"]
+    command: python -m smart_maintenance.stream.run simulate --broker mosquitto --speed 2
+    healthcheck:
+      disable: true
+    depends_on: [mosquitto, bootstrap]
+
+  processor:
+    <<: *app
+    profiles: ["streaming"]
+    command: >
+      python -m smart_maintenance.stream.run process --broker mosquitto
+      --predictor "smart_maintenance.stream.model_predictor:champion_predictor()"
+    healthcheck:
+      disable: true
+    depends_on: [mosquitto, bootstrap]
+
+volumes:
+  data:
+  models:
+  state:

@@ -1,0 +1,15 @@
+.git
+.github
+.claude
+.venv
+**/__pycache__
+.pytest_cache
+.ruff_cache
+data/raw/*
+data/processed/*
+models/*
+mlruns
+*.db
+.env
+tests
+notebooks
