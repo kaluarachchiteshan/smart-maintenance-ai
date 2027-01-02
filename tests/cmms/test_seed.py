@@ -117,3 +117,12 @@ def test_small_plant(session):
     result = seed_demo_plant(session, n_engines=1, now=NOW)
     assert result.assets == 1
     assert result.failure_events == 1
+
+
+def test_catalogue_covers_procedure_parts(session):
+    from smart_maintenance.cmms.seed import _PARTS
+
+    skus = [p[0] for p in _PARTS]
+    assert len(skus) == len(set(skus)) == 21
+    for sku in ("HPC-WASH", "FAN-SHIM", "FLT-FUEL", "VLV-BLEED", "SEAL-BSC", "LOTO-KIT"):
+        assert sku in skus
