@@ -17,6 +17,35 @@ def _cmd_download(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_train(args: argparse.Namespace) -> int:
+    from smart_maintenance.training import train_subset
+
+    for subset in args.subsets:
+        result = train_subset(
+            subset,
+            models=tuple(args.models),
+            confidence=args.confidence,
+            track=not args.no_tracking,
+            n_folds=args.folds,
+        )
+        print(f"\n{subset} leaderboard (test set, last cycle per engine)")
+        print(result.leaderboard.round(3).to_string())
+        status = "promoted to production" if result.promoted else "kept in staging"
+        print(f"best: {result.best_model} -> {result.bundle_path} ({status})")
+    return 0
+
+
+def _cmd_predict(args: argparse.Namespace) -> int:
+    from smart_maintenance.data.loader import load_split
+    from smart_maintenance.serving import ModelBundle
+
+    bundle = ModelBundle.load(args.bundle)
+    fleet = bundle.predict_fleet(load_split(bundle.subset, "test"))
+    fleet = fleet.sort_values("rul_lower").head(args.top)
+    print(fleet.drop(columns="top_factors").round(1).to_string(index=False))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="smart-maintenance", description=__doc__)
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
@@ -26,6 +55,24 @@ def build_parser() -> argparse.ArgumentParser:
     dl.add_argument("--archive", type=Path, help="use an already downloaded CMAPSSData.zip")
     dl.add_argument("--force", action="store_true", help="re-download even if present")
     dl.set_defaults(func=_cmd_download)
+
+    tr = sub.add_parser("train", help="train, evaluate and register RUL models")
+    tr.add_argument("--subsets", nargs="+", default=["FD001"], metavar="FD00X")
+    tr.add_argument(
+        "--models",
+        nargs="+",
+        default=["linear", "xgboost"],
+        choices=["linear", "xgboost", "lstm"],
+    )
+    tr.add_argument("--confidence", type=float, default=0.9)
+    tr.add_argument("--folds", type=int, default=5, help="engine folds for cross-conformal")
+    tr.add_argument("--no-tracking", action="store_true", help="skip MLflow logging")
+    tr.set_defaults(func=_cmd_train)
+
+    pr = sub.add_parser("predict", help="score the test fleet with a trained bundle")
+    pr.add_argument("bundle", type=Path)
+    pr.add_argument("--top", type=int, default=10, help="show the N most at-risk engines")
+    pr.set_defaults(func=_cmd_predict)
     return parser
 
 
