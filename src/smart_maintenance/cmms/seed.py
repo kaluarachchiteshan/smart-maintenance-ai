@@ -66,6 +66,15 @@ _PARTS: tuple[tuple[str, str, int, int, int, float], ...] = (
     ("SNS-PRS", "P30 pressure transducer", 8, 4, 12, 980.0),
     ("SNS-VIB", "Accelerometer vibration sensor", 7, 4, 12, 760.0),
     ("FLT-OIL", "Oil filter element", 40, 15, 7, 85.0),
+    # Consumables and parts referenced by the maintenance procedures
+    ("HPC-WASH", "Compressor wash kit (detergent and nozzle set)", 15, 5, 7, 240.0),
+    ("FAN-SHIM", "Fan blade root shim set", 30, 10, 14, 95.0),
+    ("FLT-FUEL", "Fuel filter element", 25, 10, 7, 120.0),
+    ("VLV-BLEED", "HPT/LPT coolant bleed valve", 4, 2, 30, 4100.0),
+    ("SEAL-BSC", "Borescope port plug seal", 40, 15, 7, 18.0),
+    ("SNS-T24", "T24 LPC outlet temperature probe", 6, 3, 10, 590.0),
+    ("SNS-T30", "T30 HPC outlet temperature probe", 6, 3, 10, 640.0),
+    ("LOTO-KIT", "Lock-out/tag-out kit", 6, 2, 5, 160.0),
 )
 
 _FAILURE_MODES: tuple[tuple[str, str], ...] = (
